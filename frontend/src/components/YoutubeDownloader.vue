@@ -28,7 +28,7 @@
     <div v-if="tracks.length" class="mt-6">
       <h2 class="text-lg font-semibold mb-2 text-center">Available tracks:</h2>
       <ul class="space-y-2">
-        <li v-for="track in tracks" :key="track">
+        <li v-for="track in sortedTracks" :key="track">
           <a
             class="text-blue-600 underline hover:text-blue-800"
             :href="`${API_URL}/downloaded/${videoFolder}/${encodeURIComponent(track)}`"
@@ -44,7 +44,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import axios from 'axios'
 
 const API_URL = import.meta.env.VITE_API_URL
@@ -54,6 +54,14 @@ const error = ref('')
 const loading = ref(false)
 const tracks = ref<string[]>([])
 const videoFolder = ref('')
+
+const sortedTracks = computed(() => {
+  return tracks.value.sort((a, b) => {
+    const aNumber = parseInt(a.split(' - ')[0])
+    const bNumber = parseInt(b.split(' - ')[0])
+    return aNumber - bNumber
+  })
+});
 
 function isValidYoutubeUrl(url: string): boolean {
   return /^(https?:\/\/)?(www\.)?(youtube\.com|youtu\.be)\/.+$/.test(url)
