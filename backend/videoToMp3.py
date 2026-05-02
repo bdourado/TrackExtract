@@ -2,6 +2,22 @@ import sys
 import subprocess
 import os
 import json
+from mutagen.easyid3 import EasyID3
+from mutagen.id3 import ID3, ID3NoHeaderError
+
+def apply_metadata(file_path, title, artist, album, track_number):
+    try:
+        audio = EasyID3(file_path)
+    except ID3NoHeaderError:
+        tags = ID3()
+        tags.save(file_path)
+        audio = EasyID3(file_path)
+    
+    audio['title'] = title
+    audio['artist'] = artist
+    audio['album'] = album
+    audio['tracknumber'] = str(track_number)
+    audio.save()
 
 def download_mp3(video_url, output_dir):
     # Ensure output_dir is an absolute path
@@ -35,6 +51,8 @@ def download_mp3(video_url, output_dir):
     result = subprocess.run(chapters_cmd, capture_output=True, text=True, check=True, cwd=script_dir)
     video_info = json.loads(result.stdout)
     
+    artist_name = video_info.get('uploader') or video_info.get('channel', 'Unknown')
+    
     # Create folder with video name
     video_title = video_info.get('title', 'Unknown')
     # Clean invalid characters for folder name
@@ -67,10 +85,20 @@ def download_mp3(video_url, output_dir):
                     "-y"
                 ]
                 subprocess.run(ffmpeg_cmd, check=True)
-    
-    # Remove temporary file
-    if os.path.exists(temp_file):
-        os.remove(temp_file)
+                
+                # Apply ID3 tags
+                apply_metadata(output_file, title, artist_name, video_title, i)
+        
+        # Remove temporary file
+        if os.path.exists(temp_file):
+            os.remove(temp_file)
+    else:
+        output_file = os.path.join(video_folder, f"01-{video_title}.mp3")
+        if os.path.exists(temp_file):
+            os.rename(temp_file, output_file)
+            
+            # Apply ID3 tags
+            apply_metadata(output_file, video_title, artist_name, video_title, 1)
     
     return video_title
 
