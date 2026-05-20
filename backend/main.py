@@ -27,19 +27,13 @@ def download_audio(req: DownloadRequest):
     os.makedirs(downloads_dir, exist_ok=True)
     
     try:
-        subprocess.run(
-            ["python3", "videoToMp3.py", str(req.url), downloads_dir],
-            check=True,
-            cwd=os.path.dirname(os.path.abspath(__file__)),
-        )
+        from videoToMp3 import download_mp3
+        video_folder = download_mp3(str(req.url), downloads_dir)
         
-        # Look for folder with video name
-        subdirs = [d for d in os.listdir(downloads_dir) if os.path.isdir(os.path.join(downloads_dir, d))]
-        if not subdirs:
+        video_folder_path = os.path.join(downloads_dir, video_folder)
+        if not os.path.exists(video_folder_path):
             raise HTTPException(status_code=500, detail="No video folder found after download.")
         
-        video_folder = subdirs[0]
-        video_folder_path = os.path.join(downloads_dir, video_folder)
         all_files = os.listdir(video_folder_path)
         print(f"All files in {video_folder_path}: {all_files}")
         
@@ -58,7 +52,7 @@ def download_audio(req: DownloadRequest):
             "video_folder": video_folder,
             "files": files
         })
-    except subprocess.CalledProcessError as e:
+    except Exception as e:
         raise HTTPException(status_code=500, detail=f"Download failed: {e}")
 
 @app.get("/downloaded/{video_folder}/{filename}")
